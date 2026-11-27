@@ -34,14 +34,30 @@ export function QueueSidebar({
   const [filterTab, setFilterTab] = useState<'all' | 'review' | 'fixing' | 'merged'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isClearing, setIsClearing] = useState(false);
+  const [showLatestOnly, setShowLatestOnly] = useState(true);
 
-  const reviewCount = jobs.filter((j) => j.status === 'AWAITING_APPROVAL').length;
-  const fixingCount = jobs.filter((j) => ['CLONING', 'ANALYZING', 'FIXING', 'QUEUED'].includes(j.status)).length;
-  const mergedCount = jobs.filter((j) => ['PR_CREATED', 'APPROVED'].includes(j.status)).length;
+  // Group or deduplicate: when showLatestOnly is true, only show the most recent run per linearIssueIdentifier
+  const displayableJobs = React.useMemo(() => {
+    if (!showLatestOnly) return jobs;
+    const seen = new Set<string>();
+    const deduplicated: TaskJob[] = [];
+    for (const job of jobs) {
+      const key = job.linearIssueIdentifier || job.id;
+      if (!seen.has(key)) {
+        seen.add(key);
+        deduplicated.push(job);
+      }
+    }
+    return deduplicated;
+  }, [jobs, showLatestOnly]);
+
+  const reviewCount = displayableJobs.filter((j) => j.status === 'AWAITING_APPROVAL').length;
+  const fixingCount = displayableJobs.filter((j) => ['CLONING', 'ANALYZING', 'FIXING', 'QUEUED'].includes(j.status)).length;
+  const mergedCount = displayableJobs.filter((j) => ['PR_CREATED', 'APPROVED'].includes(j.status)).length;
   const failedCount = jobs.filter((j) => j.status === 'FAILED').length;
 
   const handleClearFailed = async () => {
-    if (!confirm(`Are you sure you want to clear ${failedCount} failed debug test run(s)?`)) return;
+    if (!confirm(`Are you sure you want to delete all ${failedCount} failed debug test run(s) from the database?`)) return;
     setIsClearing(true);
     try {
       await fetch('/api/jobs/failed', { method: 'DELETE' });
@@ -63,7 +79,7 @@ export function QueueSidebar({
     }
   };
 
-  const filteredJobs = jobs.filter((job) => {
+  const filteredJobs = displayableJobs.filter((job) => {
     // Tab filter
     if (filterTab === 'review' && job.status !== 'AWAITING_APPROVAL') return false;
     if (filterTab === 'fixing' && !['CLONING', 'ANALYZING', 'FIXING', 'QUEUED'].includes(job.status)) return false;
@@ -132,8 +148,19 @@ export function QueueSidebar({
             <span>Active Triages</span>
           </div>
           <div className="flex items-center space-x-2">
+            <button
+              onClick={() => setShowLatestOnly(!showLatestOnly)}
+              className={`px-2 py-0.5 rounded font-mono text-[10px] font-semibold border transition ${
+                showLatestOnly
+                  ? 'bg-primaryBtn-bg/10 text-primaryBtn-bg border-primaryBtn-bg/30 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30'
+                  : 'bg-warm-surface dark:bg-slate-800 border-warm-border dark:border-slate-700 text-warm-muted dark:text-slate-400'
+              }`}
+              title={showLatestOnly ? 'Showing latest run per issue (click to show all history)' : 'Showing all historical runs (click to deduplicate)'}
+            >
+              {showLatestOnly ? 'Latest Only' : 'All Runs'}
+            </button>
             <span className="px-2 py-0.5 rounded font-mono text-[11px] font-semibold bg-warm-surface dark:bg-slate-800 border border-warm-border dark:border-slate-700 text-warm-muted dark:text-slate-300">
-              {jobs.length} Active
+              {displayableJobs.length} {showLatestOnly ? 'Issues' : 'Runs'}
             </span>
             <button
               onClick={onRefresh}
@@ -174,7 +201,7 @@ export function QueueSidebar({
                     : 'text-warm-muted dark:text-slate-400 hover:text-warm-text dark:hover:text-white'
                 }`}
               >
-                All ({jobs.length})
+                All ({displayableJobs.length})
               </button>
               <button
                 onClick={() => setFilterTab('review')}
