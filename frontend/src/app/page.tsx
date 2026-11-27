@@ -27,6 +27,7 @@ import {
   Laptop
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { DocsSection } from '../components/DocsSection';
 
 export default function LandingPage() {
   const { theme, toggleTheme } = useTheme();
@@ -67,6 +68,7 @@ export default function LandingPage() {
           <nav className="hidden md:flex items-center space-x-6 font-medium text-warm-muted dark:text-slate-400">
             <a href="#platforms" className="hover:text-warm-text dark:hover:text-white transition">3 Formats</a>
             <a href="#how-it-works" className="hover:text-warm-text dark:hover:text-white transition">How it Works</a>
+            <a href="#docs" className="hover:text-warm-text dark:hover:text-white transition">Documentation</a>
             <a href="#cli" className="hover:text-warm-text dark:hover:text-white transition">CLI</a>
             <a href="#features" className="hover:text-warm-text dark:hover:text-white transition">Features</a>
             <a
@@ -581,7 +583,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 6. Footer */}
+      {/* 6. Interactive Developer Documentation Section (Antigravity-Style Docs) */}
+      <DocsSection />
+
+      {/* 7. Footer */}
       <footer className="border-t border-warm-border dark:border-[#192233] py-12 bg-warm-surface dark:bg-[#070b12] text-xs text-warm-muted dark:text-slate-400">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center space-x-2">
@@ -597,6 +602,9 @@ export default function LandingPage() {
             <Link href="/dashboard" className="hover:text-warm-text dark:hover:text-white transition">
               Launch Dashboard
             </Link>
+            <a href="#docs" className="hover:text-warm-text dark:hover:text-white transition">
+              Documentation
+            </a>
             <a href="#download" className="hover:text-warm-text dark:hover:text-white transition">
               Downloads
             </a>
