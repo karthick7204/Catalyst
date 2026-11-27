@@ -16,12 +16,12 @@ export function Navbar({ repoName }: NavbarProps) {
     <nav className="h-14 border-b border-warm-border bg-warm-surface px-4 flex items-center justify-between text-xs sticky top-0 z-40 transition-colors duration-150">
       {/* Left: Logo & Repo Dropdown */}
       <div className="flex items-center space-x-3">
-        <div className="flex items-center space-x-2 font-bold text-sm tracking-tight text-warm-text pr-3 border-r border-warm-border">
+        <a href="/" className="flex items-center space-x-2 font-bold text-sm tracking-tight text-warm-text pr-3 border-r border-warm-border hover:opacity-80 transition" title="Go to Landing Page">
           <div className="w-6 h-6 rounded bg-[#2a2420] dark:bg-amber-400 text-[#f8f5ee] dark:text-[#0b0f17] flex items-center justify-center text-xs font-black transition-colors">
             P
           </div>
           <span>PatchCraft</span>
-        </div>
+        </a>
 
         {/* Repo selector pill */}
         <div className="flex items-center space-x-1.5 px-2.5 py-1 bg-warm-panel border border-warm-border rounded font-mono text-[11px] text-warm-text font-medium cursor-pointer hover:bg-warm-border/40 transition">
