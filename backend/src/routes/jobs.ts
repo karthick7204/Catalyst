@@ -46,4 +46,33 @@ export async function jobRoutes(fastify: FastifyInstance) {
       }
     }
   );
+
+  // DELETE failed jobs (cleanup test debris)
+  fastify.delete('/api/jobs/failed', async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const deleted = await prisma.taskJob.deleteMany({
+        where: { status: 'FAILED' }
+      });
+      logger.info({ count: deleted.count }, 'Deleted failed test jobs');
+      return reply.send({ success: true, count: deleted.count });
+    } catch (err: any) {
+      logger.error({ err }, 'Failed to delete failed jobs');
+      return reply.status(500).send({ error: 'Failed to delete jobs', message: err.message });
+    }
+  });
+
+  // DELETE a specific job by ID
+  fastify.delete(
+    '/api/jobs/:id',
+    async (req: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
+      try {
+        const { id } = req.params;
+        await prisma.taskJob.delete({ where: { id } });
+        return reply.send({ success: true, message: `Job ${id} deleted` });
+      } catch (err: any) {
+        logger.error({ err }, 'Failed to delete job');
+        return reply.status(500).send({ error: 'Failed to delete job', message: err.message });
+      }
+    }
+  );
 }

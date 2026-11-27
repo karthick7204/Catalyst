@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { TaskJob } from '../types/job';
-import { GitCommit, Search, RefreshCw } from 'lucide-react';
+import { GitCommit, Search, RefreshCw, Trash2 } from 'lucide-react';
 
 interface QueueSidebarProps {
   jobs: TaskJob[];
@@ -33,10 +33,35 @@ export function QueueSidebar({
 }: QueueSidebarProps) {
   const [filterTab, setFilterTab] = useState<'all' | 'review' | 'fixing' | 'merged'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isClearing, setIsClearing] = useState(false);
 
   const reviewCount = jobs.filter((j) => j.status === 'AWAITING_APPROVAL').length;
   const fixingCount = jobs.filter((j) => ['CLONING', 'ANALYZING', 'FIXING', 'QUEUED'].includes(j.status)).length;
   const mergedCount = jobs.filter((j) => ['PR_CREATED', 'APPROVED'].includes(j.status)).length;
+  const failedCount = jobs.filter((j) => j.status === 'FAILED').length;
+
+  const handleClearFailed = async () => {
+    if (!confirm(`Are you sure you want to clear ${failedCount} failed debug test run(s)?`)) return;
+    setIsClearing(true);
+    try {
+      await fetch('/api/jobs/failed', { method: 'DELETE' });
+      onRefresh();
+    } catch (err) {
+      console.error('Failed to clear failed jobs', err);
+    } finally {
+      setIsClearing(false);
+    }
+  };
+
+  const handleDeleteJob = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await fetch(`/api/jobs/${id}`, { method: 'DELETE' });
+      onRefresh();
+    } catch (err) {
+      console.error('Failed to delete job', err);
+    }
+  };
 
   const filteredJobs = jobs.filter((job) => {
     // Tab filter
@@ -138,48 +163,62 @@ export function QueueSidebar({
             </kbd>
           </div>
 
-          {/* Filter Tabs */}
+          {/* Filter Tabs & Clear Failed */}
           <div className="flex items-center justify-between mt-2 pt-1 border-t border-warm-border/60 dark:border-slate-800 text-[11px] font-medium">
-            <button
-              onClick={() => setFilterTab('all')}
-              className={`px-2 py-0.5 rounded transition ${
-                filterTab === 'all'
-                  ? 'bg-primaryBtn-bg text-primaryBtn-text font-semibold shadow-sm'
-                  : 'text-warm-muted dark:text-slate-400 hover:text-warm-text dark:hover:text-white'
-              }`}
-            >
-              All ({jobs.length})
-            </button>
-            <button
-              onClick={() => setFilterTab('review')}
-              className={`px-2 py-0.5 rounded transition ${
-                filterTab === 'review'
-                  ? 'bg-primaryBtn-bg text-primaryBtn-text font-semibold shadow-sm'
-                  : 'text-warm-muted dark:text-slate-400 hover:text-warm-text dark:hover:text-white'
-              }`}
-            >
-              Review ({reviewCount})
-            </button>
-            <button
-              onClick={() => setFilterTab('fixing')}
-              className={`px-2 py-0.5 rounded transition ${
-                filterTab === 'fixing'
-                  ? 'bg-primaryBtn-bg text-primaryBtn-text font-semibold shadow-sm'
-                  : 'text-warm-muted dark:text-slate-400 hover:text-warm-text dark:hover:text-white'
-              }`}
-            >
-              Fixing ({fixingCount})
-            </button>
-            <button
-              onClick={() => setFilterTab('merged')}
-              className={`px-2 py-0.5 rounded transition ${
-                filterTab === 'merged'
-                  ? 'bg-primaryBtn-bg text-primaryBtn-text font-semibold shadow-sm'
-                  : 'text-warm-muted dark:text-slate-400 hover:text-warm-text dark:hover:text-white'
-              }`}
-            >
-              Merged ({mergedCount})
-            </button>
+            <div className="flex items-center space-x-1">
+              <button
+                onClick={() => setFilterTab('all')}
+                className={`px-2 py-0.5 rounded transition ${
+                  filterTab === 'all'
+                    ? 'bg-primaryBtn-bg text-primaryBtn-text font-semibold shadow-sm'
+                    : 'text-warm-muted dark:text-slate-400 hover:text-warm-text dark:hover:text-white'
+                }`}
+              >
+                All ({jobs.length})
+              </button>
+              <button
+                onClick={() => setFilterTab('review')}
+                className={`px-2 py-0.5 rounded transition ${
+                  filterTab === 'review'
+                    ? 'bg-primaryBtn-bg text-primaryBtn-text font-semibold shadow-sm'
+                    : 'text-warm-muted dark:text-slate-400 hover:text-warm-text dark:hover:text-white'
+                }`}
+              >
+                Review ({reviewCount})
+              </button>
+              <button
+                onClick={() => setFilterTab('fixing')}
+                className={`px-2 py-0.5 rounded transition ${
+                  filterTab === 'fixing'
+                    ? 'bg-primaryBtn-bg text-primaryBtn-text font-semibold shadow-sm'
+                    : 'text-warm-muted dark:text-slate-400 hover:text-warm-text dark:hover:text-white'
+                }`}
+              >
+                Fixing ({fixingCount})
+              </button>
+              <button
+                onClick={() => setFilterTab('merged')}
+                className={`px-2 py-0.5 rounded transition ${
+                  filterTab === 'merged'
+                    ? 'bg-primaryBtn-bg text-primaryBtn-text font-semibold shadow-sm'
+                    : 'text-warm-muted dark:text-slate-400 hover:text-warm-text dark:hover:text-white'
+                }`}
+              >
+                Merged ({mergedCount})
+              </button>
+            </div>
+
+            {failedCount > 0 && (
+              <button
+                onClick={handleClearFailed}
+                disabled={isClearing}
+                className="text-[10px] text-rose-500 hover:text-rose-400 flex items-center space-x-1 transition font-medium"
+                title="Clear all failed test debug runs"
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>Clear ({failedCount})</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -198,12 +237,13 @@ export function QueueSidebar({
           {filteredJobs.map((job) => {
             const isSelected = job.id === selectedJobId;
             const stats = getDiffStats(job.diffContent);
+            const isJobFailed = job.status === 'FAILED';
 
             return (
               <div
                 key={job.id}
                 onClick={() => onSelectJob(job.id)}
-                className={`p-3 rounded-lg border transition cursor-pointer text-left ${
+                className={`p-3 rounded-lg border transition cursor-pointer text-left group relative ${
                   isSelected
                     ? 'bg-warm-surface dark:bg-[#162032] border-primaryBtn-bg shadow-sm ring-1 ring-primaryBtn-bg/30'
                     : 'bg-warm-surface dark:bg-[#111927] border-warm-border dark:border-[#1e2a3c] hover:bg-warm-panel dark:hover:bg-[#172235] hover:border-warm-borderDark dark:hover:border-slate-700'
@@ -217,7 +257,19 @@ export function QueueSidebar({
                     </span>
                     <span className="text-[10px] text-warm-subtle dark:text-slate-400 font-normal">v3</span>
                   </div>
-                  {getStatusBadge(job.status)}
+
+                  <div className="flex items-center space-x-1.5">
+                    {getStatusBadge(job.status)}
+                    {isJobFailed && (
+                      <button
+                        onClick={(e) => handleDeleteJob(job.id, e)}
+                        className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-400 transition"
+                        title="Remove failed ticket"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Title */}
