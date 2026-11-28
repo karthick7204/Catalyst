@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^9.0.1",
+    "@fastify/jwt": "^8.0.1",
     "@fastify/sensible": "^5.5.0",
     "@google/genai": "^3.3.0",
     "@google/generative-ai": "^0.21.0",
@@ -19,6 +20,7 @@
     "@octokit/auth-app": "^7.1.0",
     "@octokit/rest": "^21.0.2",
     "@prisma/client": "^5.22.0",
+    "bcryptjs": "^3.0.3",
     "bullmq": "^5.21.2",
     "dotenv": "^16.4.5",
     "fastify": "^4.28.1",
@@ -28,6 +30,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.8.7",
     "prisma": "^5.22.0",
     "tsx": "^4.19.2",

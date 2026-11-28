@@ -26,6 +26,9 @@ const envSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   AI_MODEL_NAME: z.string().default('gemini-3.1-flash-lite'),
 
+  // Authentication
+  JWT_SECRET: z.string().default('catalyst-jwt-super-secret-production-key-2026'),
+
   // Storage & Queue
   REDIS_HOST: z.string().default('localhost'),
   REDIS_PORT: z.coerce.number().default(6379),

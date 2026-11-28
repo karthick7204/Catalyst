@@ -27,10 +27,12 @@ import {
   Laptop
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import { DocsSection } from '../components/DocsSection';
 
 export default function LandingPage() {
   const { theme, toggleTheme } = useTheme();
+  const { user } = useAuth();
   const isDark = theme === 'dark';
 
   const [copiedCli, setCopiedCli] = useState(false);
@@ -94,15 +96,39 @@ export default function LandingPage() {
               {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-stone-700" />}
             </button>
 
-            {/* Launch App Button */}
-            <Link
-              href="/dashboard"
-              className="px-4 py-2 rounded-lg bg-primaryBtn-bg hover:bg-primaryBtn-hover text-primaryBtn-text font-semibold text-xs shadow-sm flex items-center space-x-1.5 transition"
-            >
-              <Globe className="w-3.5 h-3.5" />
-              <span>Open Web App</span>
-              <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
-            </Link>
+            {/* Auth Buttons */}
+            {user ? (
+              <div className="flex items-center space-x-2">
+                <span className="text-[11px] font-medium text-warm-muted dark:text-slate-400 hidden sm:inline">
+                  Hi, {user.name}
+                </span>
+                <Link
+                  href="/dashboard"
+                  className="px-4 py-2 rounded-lg bg-primaryBtn-bg hover:bg-primaryBtn-hover text-primaryBtn-text font-semibold text-xs shadow-sm flex items-center space-x-1.5 transition"
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Dashboard</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
+                </Link>
+              </div>
+            ) : (
+              <div className="flex items-center space-x-2">
+                <Link
+                  href="/login"
+                  className="px-3 py-2 text-warm-muted dark:text-slate-400 hover:text-warm-text dark:hover:text-white font-medium text-xs transition"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/dashboard"
+                  className="px-4 py-2 rounded-lg bg-primaryBtn-bg hover:bg-primaryBtn-hover text-primaryBtn-text font-semibold text-xs shadow-sm flex items-center space-x-1.5 transition"
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Launch App</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </header>

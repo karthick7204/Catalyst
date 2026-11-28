@@ -7,8 +7,10 @@ import { Sidebar } from '../../components/Sidebar';
 import { QueueSidebar } from '../../components/QueueSidebar';
 import { ReviewWorkspace } from '../../components/ReviewWorkspace';
 import { EmptyState } from '../../components/EmptyState';
+import { useAuth } from '../../context/AuthContext';
 
 export default function DashboardPage() {
+  const { token } = useAuth();
   const [jobs, setJobs] = useState<TaskJob[]>([]);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -17,7 +19,11 @@ export default function DashboardPage() {
   const fetchJobs = async () => {
     setIsRefreshing(true);
     try {
-      const res = await fetch('/api/jobs');
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      const res = await fetch('/api/jobs', { headers });
       const data = await res.json();
       const jobList: TaskJob[] = data.jobs || [];
       setJobs(jobList);

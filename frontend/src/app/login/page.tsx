@@ -1,0 +1,210 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import { Lock, Mail, ArrowRight, Sun, Moon, ShieldCheck, AlertCircle, Sparkles } from 'lucide-react';
+
+export default function LoginPage() {
+  const { login } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const router = useRouter();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!email.trim() || !password) {
+      setError('Please fill in both email and password');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await login(email.trim(), password);
+      if (res.success) {
+        router.push('/dashboard');
+      } else {
+        setError(res.error || 'Invalid credentials');
+      }
+    } catch (err: any) {
+      setError(err.message || 'An unexpected error occurred');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGuestDemo = async () => {
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      // Attempt login with default demo account, or auto-signup demo account
+      const demoEmail = 'developer@catalyst.dev';
+      const demoPass = 'catalyst2026';
+      let res = await login(demoEmail, demoPass);
+      if (!res.success) {
+        // Sign up the demo account automatically
+        const signupRes = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: demoEmail,
+            password: demoPass,
+            name: 'Demo Engineer'
+          })
+        });
+        const signupData = await signupRes.json();
+        if (signupData.success && signupData.token) {
+          localStorage.setItem('catalyst_token', signupData.token);
+          localStorage.setItem('catalyst_user', JSON.stringify(signupData.user));
+          window.location.href = '/dashboard';
+          return;
+        }
+      } else {
+        router.push('/dashboard');
+        return;
+      }
+      // If backend is running without db, direct to dashboard
+      router.push('/dashboard');
+    } catch {
+      router.push('/dashboard');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-warm-bg dark:bg-[#080c14] text-warm-text dark:text-slate-100 flex flex-col justify-between p-4 sm:p-6 transition-colors duration-150">
+      {/* Top Header */}
+      <header className="flex items-center justify-between max-w-5xl mx-auto w-full py-2">
+        <Link href="/" className="flex items-center space-x-2.5 font-bold text-sm tracking-tight group">
+          <div className="w-7 h-7 rounded-lg bg-[#2a2420] dark:bg-amber-400 text-[#f8f5ee] dark:text-[#0b0f17] flex items-center justify-center font-black text-xs shadow-sm transition-transform group-hover:scale-105">
+            P
+          </div>
+          <div className="flex flex-col">
+            <span className="leading-none text-base">PatchCraft</span>
+            <span className="text-[10px] text-warm-muted dark:text-slate-400 font-mono tracking-tight font-normal">Powered by Catalyst</span>
+          </div>
+        </Link>
+
+        <button
+          onClick={toggleTheme}
+          className="p-2 rounded-lg border border-warm-border dark:border-[#1e2a3c] bg-warm-panel dark:bg-[#121927] hover:bg-warm-border/50 text-warm-text dark:text-slate-300 transition"
+          title="Toggle Theme"
+        >
+          {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-stone-700" />}
+        </button>
+      </header>
+
+      {/* Main Login Card */}
+      <div className="flex-1 flex items-center justify-center py-12">
+        <div className="max-w-md w-full bg-warm-surface dark:bg-[#0c121e] border border-warm-border dark:border-[#1a2333] rounded-2xl p-8 shadow-sm">
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 mb-3 border border-amber-500/20">
+              <Lock className="w-6 h-6" />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-warm-text dark:text-white">
+              Sign in to Catalyst
+            </h1>
+            <p className="text-xs text-warm-muted dark:text-slate-400 mt-1">
+              Autonomous AI Bug Triage &amp; Human-in-the-Loop Review
+            </p>
+          </div>
+
+          {error && (
+            <div className="mb-6 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-warm-muted dark:text-slate-400 mb-1.5 font-mono">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-warm-subtle dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="developer@acme.com"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-warm-panel dark:bg-[#111927] border border-warm-border dark:border-[#1e2a3c] text-xs text-warm-text dark:text-white placeholder:text-warm-subtle dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 transition"
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-warm-muted dark:text-slate-400 font-mono">
+                  Password
+                </label>
+              </div>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-warm-subtle dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-warm-panel dark:bg-[#111927] border border-warm-border dark:border-[#1e2a3c] text-xs text-warm-text dark:text-white placeholder:text-warm-subtle dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 transition"
+                  required
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full py-2.5 px-4 rounded-xl bg-primaryBtn-bg hover:bg-primaryBtn-hover text-primaryBtn-text font-semibold text-xs transition flex items-center justify-center space-x-2 shadow-sm disabled:opacity-60"
+            >
+              <span>{isSubmitting ? 'Authenticating...' : 'Sign In with JWT'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </form>
+
+          {/* Divider */}
+          <div className="relative my-6 text-center text-xs text-warm-subtle dark:text-slate-500">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-warm-border dark:border-[#1e2a3c]"></div>
+            </div>
+            <span className="relative px-3 bg-warm-surface dark:bg-[#0c121e] text-[11px] font-mono">
+              or explore immediately
+            </span>
+          </div>
+
+          {/* Quick Demo Access */}
+          <button
+            onClick={handleGuestDemo}
+            disabled={isSubmitting}
+            className="w-full py-2.5 px-4 rounded-xl border border-warm-border dark:border-[#1e2a3c] bg-warm-panel dark:bg-[#111927] hover:bg-warm-border/50 text-warm-text dark:text-slate-200 font-medium text-xs transition flex items-center justify-center space-x-2"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+            <span>Launch Quick Demo (Guest Engineer)</span>
+          </button>
+
+          <p className="text-center text-xs text-warm-muted dark:text-slate-400 mt-6">
+            Don&apos;t have an account?{' '}
+            <Link href="/signup" className="font-semibold text-amber-600 dark:text-amber-400 hover:underline">
+              Create an account
+            </Link>
+          </p>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <footer className="text-center text-[11px] text-warm-subtle dark:text-slate-500 py-2 font-mono">
+        Catalyst &bull; JWT Signed Session Security &bull; HMAC SHA-256 Webhooks
+      </footer>
+    </div>
+  );
+}
