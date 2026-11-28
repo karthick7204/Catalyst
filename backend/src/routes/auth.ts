@@ -134,6 +134,32 @@ export async function authRoutes(fastify: FastifyInstance) {
     }
   });
 
+  // GUEST / DEMO SESSION (No password, generates temporary signed JWT for demo access)
+  fastify.post('/api/auth/guest', async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const guestId = `guest-${Date.now().toString(36)}`;
+      const guestUser = {
+        id: guestId,
+        email: 'guest@catalyst.dev',
+        name: 'Guest Engineer',
+        role: 'guest'
+      };
+
+      const token = fastify.jwt.sign(guestUser);
+
+      logger.info({ guestId }, 'Issued temporary guest session');
+
+      return reply.send({
+        success: true,
+        token,
+        user: guestUser
+      });
+    } catch (err: any) {
+      logger.error({ err }, 'Guest session creation error');
+      return reply.status(500).send({ error: 'Failed to issue guest session' });
+    }
+  });
+
   // GET CURRENT AUTHENTICATED USER
   fastify.get(
     '/api/auth/me',

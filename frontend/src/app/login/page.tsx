@@ -45,33 +45,14 @@ export default function LoginPage() {
     setIsSubmitting(true);
     setError(null);
     try {
-      // Attempt login with default demo account, or auto-signup demo account
-      const demoEmail = 'developer@catalyst.dev';
-      const demoPass = 'catalyst2026';
-      let res = await login(demoEmail, demoPass);
-      if (!res.success) {
-        // Sign up the demo account automatically
-        const signupRes = await fetch('/api/auth/signup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: demoEmail,
-            password: demoPass,
-            name: 'Demo Engineer'
-          })
-        });
-        const signupData = await signupRes.json();
-        if (signupData.success && signupData.token) {
-          localStorage.setItem('catalyst_token', signupData.token);
-          localStorage.setItem('catalyst_user', JSON.stringify(signupData.user));
-          window.location.href = '/dashboard';
-          return;
-        }
-      } else {
-        router.push('/dashboard');
-        return;
+      const res = await fetch('/api/auth/guest', {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (data.success && data.token) {
+        localStorage.setItem('catalyst_token', data.token);
+        localStorage.setItem('catalyst_user', JSON.stringify(data.user));
       }
-      // If backend is running without db, direct to dashboard
       router.push('/dashboard');
     } catch {
       router.push('/dashboard');
