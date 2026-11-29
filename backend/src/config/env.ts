@@ -28,6 +28,8 @@ const envSchema = z.object({
 
   // Authentication
   JWT_SECRET: z.string().default('catalyst-jwt-super-secret-production-key-2026'),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
 
   // Storage & Queue
   REDIS_HOST: z.string().default('localhost'),

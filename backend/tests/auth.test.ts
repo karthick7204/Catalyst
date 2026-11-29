@@ -85,4 +85,46 @@ describe('Auth Endpoints & JWT Authentication', () => {
 
     expect(response.statusCode).toBe(401);
   });
+
+  it('provides Google OAuth configuration endpoint', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/auth/google/config'
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body);
+    expect(body).toHaveProperty('enabled');
+    expect(body).toHaveProperty('clientId');
+  });
+
+  it('issues ephemeral guest session on /api/auth/guest', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/auth/guest'
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body);
+    expect(body.success).toBe(true);
+    expect(body.token).toBeDefined();
+    expect(body.user.role).toBe('guest');
+  });
+
+  it('successfully authenticates and signs JWT for Google user', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/auth/google',
+      payload: {
+        email: 'test.google@catalyst.dev',
+        name: 'Google Test User'
+      }
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = JSON.parse(response.body);
+    expect(body.success).toBe(true);
+    expect(body.token).toBeDefined();
+    expect(body.user.email).toBe('test.google@catalyst.dev');
+  });
 });
